@@ -8,7 +8,6 @@ namespace AutoPartsB2B.Core.DTOs
 {
     public class OrderRequestDto
     {
-        public int UserId { get; set; }
-        public List<CartItemDto> Items { get; set; }
+        public List<CartItemDto> Items { get; set; } = new();
     }
 }

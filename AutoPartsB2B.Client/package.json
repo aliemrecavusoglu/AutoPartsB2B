@@ -10,10 +10,14 @@
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",
+    "axios": "^1.21.1",
+    "bootstrap": "^5.3.9",
     "chart.js": "^4.6.1",
+    "pinia": "^4.1.0",
     "sweetalert2": "^11.26.25",
     "vue": "^3.5.44",
-    "vue-chartjs": "^5.3.4"
+    "vue-chartjs": "^5.3.4",
+    "vue-router": "^5.5.2"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.10",

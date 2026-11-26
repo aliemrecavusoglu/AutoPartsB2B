@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
-import axios from 'axios'
+import api from '../api'
 import Swal from 'sweetalert2' // Profesyonel bildirim kütüphanesi
 import router from '../router'
 import * as signalR from '@microsoft/signalr'
+
+let connection = null; // SignalR bağlantısı store state'inde değil, burada tutulur (tek bağlantı olsun diye)
 
 export const useB2bStore = defineStore('b2b', {
     state: () => ({
@@ -44,11 +46,9 @@ export const useB2bStore = defineStore('b2b', {
         //login metodu
         async login(username, password) {
             try {
-                const response = await axios.post('https://localhost:7165/api/Auth/login', {
+                const response = await api.post('/api/Auth/login', {
                     username: username,
                     password: password,
-                    fullName: "dummy", // model doğrulamasını geçmek için eklendi
-                    role: "dummy"      // model doğrulamasını geçmek için eklendi
                 });
 
                 const token = response.data.token;
@@ -84,11 +84,9 @@ export const useB2bStore = defineStore('b2b', {
         // Formdan gelen bilgilerle backend tarafına kayıt isteği gönderir
         async register(username, password) {
             try {
-                await axios.post('https://localhost:7165/api/Auth/register', {
+                await api.post('/api/Auth/register', {
                     username: username,
                     password: password,
-                    fullName: username, // .NET tarafındaki zorunluluğu geçmek için
-                    role: "Dealer"      // .NET tarafındaki zorunluluğu geçmek için
                 });
 
                 Swal.fire({
@@ -100,10 +98,11 @@ export const useB2bStore = defineStore('b2b', {
 
                 router.push('/login');
             } catch (error) {
+                const serverMsg = typeof error.response?.data === 'string' ? error.response.data : null;
                 Swal.fire({
                     icon: 'error',
                     title: 'Kayıt başarısız',
-                    text: 'Bu bayi kodu sistemde zaten kayıtlı olabilir.',
+                    text: serverMsg ?? 'Bilgilerinizi kontrol edin (şifre en az 8 karakter olmalı).',
                     confirmButtonColor: '#dc3545'
                 });
                 console.error("Kayıt Hatası:", error);
@@ -120,8 +119,8 @@ export const useB2bStore = defineStore('b2b', {
             this.isAuthenticated = false;
             this.userId = null;
 
-            // Axios'un istek başlıklarından eski token'ı siler
-            delete axios.defaults.headers.common['Authorization'];
+            //Canlı bağlantıyı kapat
+            this.stopSignalR(); // canlı bağlantıyı kapat
 
             // Giriş ekranına yönlendirir
             router.push('/login');
@@ -141,34 +140,40 @@ export const useB2bStore = defineStore('b2b', {
 
         //SignalR ile canlı stok takibi
         async initializeSignalR() {
-            // Not: URL'deki port (7165) senin Backend API portunla aynı olmalı. Farklıysa düzelt.
-            const connection = new signalR.HubConnectionBuilder()
-                .withUrl('https://localhost:7165/stockHub')
+            if (connection) return; // zaten bağlıysak ikinci bağlantı açma
+
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl(`${import.meta.env.VITE_API_URL}/stockHub`, {
+                    // Hub kilitlenince token gerekecek, şimdiden gönderiyoruz
+                    accessTokenFactory: () => localStorage.getItem('token')
+                })
                 .withAutomaticReconnect()
                 .build();
 
-            // Backend'den gelen "ReceiveStockUpdate" mesajını sürekli dinle
             connection.on("ReceiveStockUpdate", (productId, newStock) => {
-                console.log(`📡 SİGNALR'DAN VERİ GELDİ -> Ürün ID: ${productId}, Yeni Stok: ${newStock}`);
-
-                // Veri tipi uyuşmazlığına (String/Int) karşı her iki durumu da kontrol et
-                const product = this.products.find(p => p.id === productId || p.id === String(productId));
+                const product = this.products.find(p => p.id === productId);
                 if (product) {
-                    product.stockQuantity = newStock; // Ekrandaki stoğu sayfa yenilenmeden GÜNCELLE!
+                    product.stockQuantity = newStock;
                 }
             });
 
             try {
                 await connection.start();
-                console.log("SignalR bağlantısı başarılı! Canlı stok takibi aktif.");
             } catch (err) {
                 console.error("SignalR Bağlantı Hatası: ", err);
+                connection = null;
+            }
+        },
+        async stopSignalR() {
+            if (connection) {
+                await connection.stop();
+                connection = null;
             }
         },
         async fetchProducts() {
             this.loading = true;
             try {
-                const response = await axios.get('https://localhost:7165/api/Products');
+                const response = await api.get('/api/Products');
                 // Gelen verilere frontend tarafında OEM kodu ekliyoruz
                 this.products = response.data.map(p => ({
                     ...p,
@@ -180,9 +185,9 @@ export const useB2bStore = defineStore('b2b', {
                 this.loading = false;
             }
         },
-        async fetchOrders(userId = 1) {
+        async fetchOrders() {
             try {
-                const response = await axios.get(`https://localhost:7165/api/Orders/${userId}`);
+                const response = await api.get('/api/Orders/');
                 return response.data;
             } catch (error) {
                 console.error("Siparişler çekilemedi", error);
@@ -215,28 +220,27 @@ export const useB2bStore = defineStore('b2b', {
             if (this.cart.length === 0) return;
             try {
                 const payload = {
-                    userId: this.userId,
                     items: this.cart.map(item => ({ productId: item.id, quantity: item.quantity }))
                 };
-                await axios.post('https://localhost:7165/api/Orders', payload);
+                await api.post('/api/Orders', payload);
 
                 // Başarılı sipariş animasyonu
                 Swal.fire({
                     icon: 'success',
                     title: 'Siparişiniz Alındı!',
                     text: 'Parçalar hazırlanıyor, stoklar güncellendi.',
-
-                    confirmButtonColor: '##ffc107'
+                    confirmButtonColor: '#ffc107'
                 });
 
                 this.cart = [];
                 await this.fetchProducts();
             } catch (error) {
+                const serverMsg = typeof error.response?.data === 'string' ? error.response.data : null;
                 // Hata veya yetersiz stok animasyonu
                 Swal.fire({
                     icon: 'error',
                     title: 'Sipariş Başarısız!',
-                    text: 'Seçtiğiniz ürünlerde yeterli stok bulunmuyor.',
+                    text: serverMsg ?? 'Sipariş oluşturulamadı, lütfen tekrar deneyin.',
                     confirmButtonColor: '#dc3545'
                 });
             }

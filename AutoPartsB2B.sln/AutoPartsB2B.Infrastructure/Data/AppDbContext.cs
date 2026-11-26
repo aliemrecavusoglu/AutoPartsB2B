@@ -24,16 +24,6 @@ namespace AutoPartsB2B.Infrastructure.Data
             modelBuilder.Entity<Order>().Property(o => o.TotalAmount).HasConversion<double>();
             modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasConversion<double>();
 
-            // Test kullanıcısına zorunlu olan kullanıcı adı ve şifre bilgileri
-            modelBuilder.Entity<User>().HasData(new User
-            {
-                Id = 1,
-                FullName = "Kayseri Oto Yedek Parça - Merkez",
-                Role = "Dealer",
-                Username = "kayseri",
-                Password = "1234"
-            });
-
             // Test ürünleri 
             modelBuilder.Entity<Product>().HasData(
                 new Product { Id = 1, Name = "Toyota Corolla 1.6 Yağ Filtresi", Category = "Filtreler", StockQuantity = 500, Price = 180.50m },

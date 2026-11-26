@@ -18,23 +18,41 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 //Frontend için CORS ayarı
 builder.Services.AddCors(options => {
-    options.AddPolicy("AllowAll", policy => policy
-        .SetIsOriginAllowed(origin => true) // Tüm Vue portlarına (5173, 8080 vb.) izin ver
+    options.AddPolicy("Frontend", policy => policy
+        .WithOrigins("http://localhost:5173")
         .AllowAnyMethod()
         .AllowAnyHeader()
-        .AllowCredentials()); // DİKKAT: SignalR canlı bağlantısı için bu satır ZORUNLUDUR!
+        .AllowCredentials()); // SignalR için gerekli
 });
 
 //JWT Kimlik Doğrulama (Authentication) Ayarları
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key yapılandırılmamış.");
+
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("KayseriOtoB2BSuperGizliAnahtar123456!")),
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
             ValidateIssuer = false,
             ValidateAudience = false
+        };
+
+        //SignalR için JWT token'ını query string üzerinden alabilmek için özel bir olay ekliyoruz (SignalR tarayıcıdan header gönderemez, token'ı ?access_token= ile yollar)
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    context.HttpContext.Request.Path.StartsWithSegments("/stockHub"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
         };
     });
 
@@ -44,9 +62,9 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 //Cors politikası Middleware'i
-app.UseCors("AllowAll");
+app.UseCors("Frontend");
 
-//DİKKAT: Kimlik Doğrulama (Authentication) her zaman Yetkilendirmeden (Authorization) ÖNCE gelmelidir!
+//Kimlik doğrulama (Authentication) her zaman yetkilendirmeden (Authorization) önce gelmelidir!
 app.UseAuthentication();
 app.UseAuthorization();
 

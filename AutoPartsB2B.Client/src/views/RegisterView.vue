@@ -55,8 +55,8 @@ const loading = ref(false)
 
 // Şifre uzunluğunu kontrol edip kayıt işlemini başlatır
 const handleRegister = async () => {
-    if (password.value.length < 4) {
-        Swal.fire({ icon: 'warning', title: 'Uyarı', text: 'Şifre en az 4 karakter olmalıdır.' });
+    if (password.value.length < 8) {
+        Swal.fire({ icon: 'warning', title: 'Uyarı', text: 'Şifre en az 8 karakter olmalıdır.' });
         return;
     }
 

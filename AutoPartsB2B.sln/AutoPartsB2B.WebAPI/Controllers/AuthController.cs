@@ -1,4 +1,5 @@
-﻿using AutoPartsB2B.Core.Entities;
+﻿using AutoPartsB2B.Core.DTOs;
+using AutoPartsB2B.Core.Entities;
 using AutoPartsB2B.Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,36 +15,40 @@ namespace AutoPartsB2B.WebAPI.Controllers
     public class AuthController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IConfiguration _config;
 
-        public AuthController(AppDbContext context)
+        public AuthController(AppDbContext context, IConfiguration config)
         {
             _context = context;
+            _config = config;
         }
 
         // Bayi girişi yapar ve yetkilendirme anahtarı (token) üretir
         [HttpPost("login")]
-        public async Task<IActionResult> Login([FromBody] User loginUser)
+        public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == loginUser.Username && u.Password == loginUser.Password);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Username == dto.Username);
 
-            if (user == null)
+            // Kullanıcı yoksa da şifre yanlışsa da aynı mesaj: hangisinin yanlış olduğunu sızdırmayız
+            if (user == null || !BCrypt.Net.BCrypt.Verify(dto.Password, user.PasswordHash))
                 return Unauthorized("Geçersiz bayi kodu veya şifre.");
 
             var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.UTF8.GetBytes("KayseriOtoB2BSuperGizliAnahtar123456!");
+            var key = Encoding.UTF8.GetBytes(_config["Jwt:Key"]!);
             var tokenDescriptor = new SecurityTokenDescriptor
             {
-                Subject = new ClaimsIdentity(new Claim[]
+                Subject = new ClaimsIdentity(new[]
                 {
                     new Claim(ClaimTypes.Name, user.Username),
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())
+                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                    new Claim(ClaimTypes.Role, user.Role)
                 }),
                 Expires = DateTime.UtcNow.AddHours(2),
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
+                SigningCredentials = new SigningCredentials(
+                    new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
             };
 
             var token = tokenHandler.CreateToken(tokenDescriptor);
-            // Sadece token değil, giriş yapan kullanıcının kimlik bilgisini de gönderir
             return Ok(new
             {
                 Token = tokenHandler.WriteToken(token),
@@ -54,21 +59,20 @@ namespace AutoPartsB2B.WebAPI.Controllers
 
         // Formdan gelen verilerle sisteme yeni bayi kaydeder
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] User newUser)
+        public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
-            var userExists = await _context.Users.AnyAsync(u => u.Username == newUser.Username);
-
-            if (userExists)
+            if (await _context.Users.AnyAsync(u => u.Username == dto.Username))
                 return BadRequest("Bu bayi kodu zaten kullanılıyor.");
 
-            // Boş gelen alanlara sistem işleyişi için varsayılan değerler atar
-            newUser.Role = "Bayi";
-            if (string.IsNullOrEmpty(newUser.FullName))
+            var user = new User
             {
-                newUser.FullName = newUser.Username;
-            }
+                Username = dto.Username,
+                FullName = string.IsNullOrWhiteSpace(dto.FullName) ? dto.Username : dto.FullName,
+                Role = "Dealer", // rolü istemci belirleyemez
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password)
+            };
 
-            _context.Users.Add(newUser);
+            _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
             return Ok(new { Message = "Bayi kaydı başarıyla oluşturuldu." });

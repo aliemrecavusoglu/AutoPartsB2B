@@ -8,9 +8,12 @@ using Microsoft.AspNetCore.SignalR;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace AutoPartsB2B.WebAPI.Controllers
 {
+    [Authorize] // Tüm endpointler için JWT
     [Route("api/[controller]")]
     [ApiController]
     public class OrdersController : ControllerBase
@@ -24,6 +27,9 @@ namespace AutoPartsB2B.WebAPI.Controllers
             _hubContext = hubContext;   
         }
 
+        // Giriş yapan kullanıcının kimliği token'dan okunur
+        private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] OrderRequestDto request)
         {
@@ -32,7 +38,7 @@ namespace AutoPartsB2B.WebAPI.Controllers
             try
             {
                 decimal total = 0;
-                var order = new Order { UserId = request.UserId, OrderItems = new List<OrderItem>() };
+                var order = new Order { UserId = CurrentUserId, OrderItems = new List<OrderItem>() };
 
                 foreach (var item in request.Items)
                 {
@@ -79,14 +85,14 @@ namespace AutoPartsB2B.WebAPI.Controllers
             }
         }
 
-        [HttpGet("{userId}")]
-        public async Task<IActionResult> GetUserOrders(int userId)
+        [HttpGet]
+        public async Task<IActionResult> GetMyOrders()
         {
             // EF Core ile ilişkili tabloları (Include/ThenInclude) çekiyoruz
             var orders = await _context.Orders
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.Product)
-                .Where(o => o.UserId == userId)
+                .Where(o => o.UserId == CurrentUserId)
                 .OrderByDescending(o => o.Id)
                 .Select(o => new {
                     o.Id,
@@ -110,7 +116,7 @@ namespace AutoPartsB2B.WebAPI.Controllers
             var order = await _context.Orders
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.Product)
-                .FirstOrDefaultAsync(o => o.Id == orderId);
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == CurrentUserId);
 
             if (order == null) return NotFound("Sipariş bulunamadı.");
 

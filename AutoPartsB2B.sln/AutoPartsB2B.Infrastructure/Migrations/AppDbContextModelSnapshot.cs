@@ -139,7 +139,7 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Password")
+                    b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -154,16 +154,6 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            FullName = "Kayseri Oto Yedek Parça - Merkez",
-                            Password = "1234",
-                            Role = "Dealer",
-                            Username = "kayseri"
-                        });
                 });
 
             modelBuilder.Entity("AutoPartsB2B.Core.Entities.Order", b =>

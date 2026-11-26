@@ -62,7 +62,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'; 
 import { useB2bStore } from '../stores/b2bStore';
-import axios from 'axios';
+import api from '../api';
 import Swal from 'sweetalert2';
 
 // Chart.js gerekli kütüphaneleri
@@ -77,10 +77,9 @@ const orders = ref([]);
 const loading = ref(true);
 
 onMounted(async () => {
-    // Try-catch bloğu ile api hatalarını yakalıyoruz
     try {
         // Giriş yapan aktif kullanıcının id numarasını kullanıyoruz
-        orders.value = await store.fetchOrders(store.userId);
+        orders.value = await store.fetchOrders();
     } catch (error) {
         console.error("Siparişler yüklenirken hata oluştu:", error);
     } finally {
@@ -148,7 +147,7 @@ const chartOptions = computed(() => ({
 const downloadInvoice = async (orderId) => {
     try {
         // Pdf'i blob (dosya) formatında çekiyoruz
-        const response = await axios.get(`https://localhost:7165/api/Orders/invoice/${orderId}`, {
+        const response = await api.get(`/api/Orders/invoice/${orderId}`, {
             responseType: 'blob'
         });
 
