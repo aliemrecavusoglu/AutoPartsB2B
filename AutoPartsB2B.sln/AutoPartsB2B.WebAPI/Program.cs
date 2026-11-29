@@ -1,3 +1,6 @@
+using AutoPartsB2B.Core.Interfaces;
+using AutoPartsB2B.Infrastructure.Services;
+using AutoPartsB2B.WebAPI;
 using AutoPartsB2B.Infrastructure.Data;
 using AutoPartsB2B.WebAPI.Hubs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,6 +14,9 @@ builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
 //Veritabanı olarak SQLite ve appsettings.json'daki bağlantıyı kullanıyoruz
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -58,8 +64,13 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
-app.UseSwagger();
-app.UseSwaggerUI();
+app.UseExceptionHandler();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 //Cors politikası Middleware'i
 app.UseCors("Frontend");

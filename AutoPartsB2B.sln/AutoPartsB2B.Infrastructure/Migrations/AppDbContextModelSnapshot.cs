@@ -23,12 +23,21 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<double>("DiscountAmount")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("DiscountRate")
+                        .HasColumnType("REAL");
+
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<double>("SubTotal")
+                        .HasColumnType("REAL");
 
                     b.Property<double>("TotalAmount")
                         .HasColumnType("REAL");
@@ -76,11 +85,19 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OemCode")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
@@ -92,38 +109,48 @@ namespace AutoPartsB2B.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OemCode");
+
                     b.ToTable("Products");
 
                     b.HasData(
                         new
                         {
                             Id = 1,
+                            Brand = "Toyota",
                             Category = "Filtreler",
                             Name = "Toyota Corolla 1.6 Yağ Filtresi",
+                            OemCode = "TYT-OF-0001",
                             Price = 180.5,
                             StockQuantity = 500
                         },
                         new
                         {
                             Id = 2,
+                            Brand = "Hyundai",
                             Category = "Filtreler",
                             Name = "Hyundai Bayon 1.4 MPI Hava Filtresi",
+                            OemCode = "HYU-AF-0002",
                             Price = 245.0,
                             StockQuantity = 350
                         },
                         new
                         {
                             Id = 3,
+                            Brand = "Castrol",
                             Category = "Motor Yağları",
                             Name = "Castrol Edge 5W-30 Motor Yağı 4L",
+                            OemCode = "CAS-EG-0003",
                             Price = 1850.0,
                             StockQuantity = 200
                         },
                         new
                         {
                             Id = 4,
+                            Brand = "Varta",
                             Category = "Elektrik",
                             Name = "Varta 72Ah Start-Stop Akü (AGM)",
+                            OemCode = "VRT-AG-0004",
                             Price = 4200.0,
                             StockQuantity = 30
                         });
@@ -134,6 +161,9 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<double>("DiscountRate")
+                        .HasColumnType("REAL");
 
                     b.Property<string>("FullName")
                         .IsRequired()
@@ -152,6 +182,9 @@ namespace AutoPartsB2B.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Username")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });

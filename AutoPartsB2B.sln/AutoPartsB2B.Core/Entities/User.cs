@@ -13,5 +13,6 @@ namespace AutoPartsB2B.Core.Entities
         public string Role { get; set; } = "Dealer";
         public string Username { get; set; } = "";
         public string PasswordHash { get; set; } = "";
+        public decimal DiscountRate { get; set; } = 0.15m;  //Varsayılan indirim oranı %15
     }
 }

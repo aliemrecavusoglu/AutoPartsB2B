@@ -41,7 +41,7 @@
 
             <!-- text-muted yerine text-body-secondary kullanıldı (Karanlık moda tam uyumlu) -->
             <small class="text-body-secondary d-block mb-3">
-              KOD: <span class="font-monospace">{{ product.oemCode }}</span>
+              {{ product.brand }} · KOD: <span class="font-monospace">{{ product.oemCode }}</span>
             </small>
 
             <!-- Kategori yazısı için text-body-tertiary -->

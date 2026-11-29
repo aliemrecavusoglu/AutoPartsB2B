@@ -66,8 +66,8 @@
         <h5 class="offcanvas-title fw-bold">🛒 B2B Sepetim</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
       </div>
-      <div class="offcanvas-body d-flex flex-column bg-light">
-        <div v-if="store.cart.length === 0" class="text-center text-muted mt-5">
+      <div class="offcanvas-body d-flex flex-column bg-body-tertiary">
+        <div v-if="store.cart.length === 0" class="text-center text-body-secondary mt-5">
           <span class="fs-1 d-block mb-3">🛠️</span>
           Sepetiniz şu an boş.
         </div>
@@ -76,11 +76,15 @@
           <li class="list-group-item d-flex justify-content-between align-items-center border-0 border-bottom"
             v-for="item in store.cart" :key="item.id">
             <div>
-              <h6 class="my-0 fw-bold text-dark">{{ item.name }}</h6>
-              <small class="text-muted">{{ item.quantity }} adet x {{ item.price }} ₺</small>
+              <h6 class="my-0 fw-bold text-body">{{ item.name }}</h6>
+              <span class="d-block text-body-secondary fs-6">
+                {{ item.quantity }} adet x {{ item.price.toFixed(2) }} ₺
+              </span>
             </div>
             <div class="d-flex align-items-center">
-              <span class="fw-bolder text-danger me-3">{{ item.price * item.quantity }} ₺</span>
+              <span class="fw-bolder text-danger me-3 text-nowrap">
+                {{ (item.price * item.quantity).toFixed(2) }} ₺
+              </span>
               <button @click="store.removeFromCart(item.id)"
                 class="btn btn-sm btn-outline-danger rounded-circle fw-bold"
                 style="width: 30px; height: 30px; padding: 0;">X</button>
@@ -88,18 +92,18 @@
           </li>
         </ul>
 
-        <div class="mt-auto bg-white p-3 rounded shadow-sm border" v-if="store.cart.length > 0">
-          <div class="d-flex justify-content-between fs-6 mb-1 text-muted">
+        <div class="mt-auto bg-body p-3 rounded shadow-sm border" v-if="store.cart.length > 0">
+          <div class="d-flex justify-content-between fs-6 mb-1 fw-semibold">
             <span>Ara Toplam:</span>
             <span class="text-decoration-line-through">{{ store.cartTotal.toFixed(2) }} ₺</span>
           </div>
-          <div class="d-flex justify-content-between fs-6 mb-2 text-success fw-bold">
-            <span>%15 Bayi İskontosu:</span>
+          <div v-if="store.discountRate > 0" class="d-flex justify-content-between fs-6 mb-2 text-success fw-bold">
+            <span>%{{ (store.discountRate * 100).toFixed(0) }} Bayi İskontosu:</span>
             <span>-{{ store.discountAmount.toFixed(2) }} ₺</span>
           </div>
           <hr class="my-2">
           <div class="d-flex justify-content-between fs-5 mb-3">
-            <span class="fw-bold text-secondary">Net Ödenecek:</span>
+            <span class="fw-bold">Net Ödenecek:</span>
             <span class="fw-bolder text-danger fs-4">{{ store.netTotal.toFixed(2) }} ₺</span>
           </div>
           <button @click="store.checkout"

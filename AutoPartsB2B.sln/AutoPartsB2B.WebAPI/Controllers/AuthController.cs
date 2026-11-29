@@ -53,7 +53,8 @@ namespace AutoPartsB2B.WebAPI.Controllers
             {
                 Token = tokenHandler.WriteToken(token),
                 UserId = user.Id,
-                Username = user.Username
+                Username = user.Username,
+                DiscountRate = user.DiscountRate
             });
         }
 

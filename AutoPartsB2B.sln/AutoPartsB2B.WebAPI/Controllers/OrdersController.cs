@@ -1,8 +1,12 @@
 ﻿using AutoPartsB2B.Core.DTOs;
 using AutoPartsB2B.Core.Entities;
+using AutoPartsB2B.Core.Interfaces;
 using AutoPartsB2B.Infrastructure.Data;
 using AutoPartsB2B.WebAPI.Hubs;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
@@ -16,45 +20,52 @@ namespace AutoPartsB2B.WebAPI.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly IOrderService _orders;
         private readonly IHubContext<StockHub> _hubContext;
 
-        public OrdersController(AppDbContext context, IHubContext<StockHub> hubContext)
+        public OrdersController(AppDbContext context, IOrderService orders, IHubContext<StockHub> hubContext)
         {
             _context = context;
+            _orders = orders;
             _hubContext = hubContext;   
         }
 
         // Giriş yapan kullanıcının kimliği token'dan okunur
         private int CurrentUserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+        private static readonly TimeZoneInfo TurkeyTz = ResolveTurkeyTimeZone();
+
+        private static TimeZoneInfo ResolveTurkeyTimeZone()
+        {
+            foreach (var id in new[] { "Europe/Istanbul", "Turkey Standard Time" })
+            {
+                try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+                catch (TimeZoneNotFoundException) { }
+            }
+            // Hiçbiri bulunamazsa sabit UTC+3
+            return TimeZoneInfo.CreateCustomTimeZone("TR", TimeSpan.FromHours(3), "TR", "TR");
+        }
+
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] OrderRequestDto request)
         {
-            // İşlem Güvenliği (Transaction): Hata olursa hiçbir stok değişmez
-            using var transaction = await _context.Database.BeginTransactionAsync();
-            try
+            var result = await _orders.PlaceOrderAsync(CurrentUserId, request.Items);
+
+            // Sipariş kesinleşti, diğer bayilerin ekranındaki stokları canlı güncelle
+            foreach (var s in result.StockChanges)
             {
-                decimal total = 0;
-                var order = new Order { UserId = CurrentUserId, OrderItems = new List<OrderItem>() };
+                await _hubContext.Clients.All.SendAsync("ReceiveStockUpdate", s.ProductId, s.NewStock);
+            }
 
-                foreach (var item in request.Items)
-                {
-                    var product = await _context.Products.FindAsync(item.ProductId);
-                    if (product == null) return NotFound($"Ürün bulunamadı (ID: {item.ProductId})");
-
-                    if (product.StockQuantity < item.Quantity)
-                        return BadRequest($"{product.Name} için yeterli stok yok!");
-
-                    // Stoktan düşme işlemi
-                    product.StockQuantity -= item.Quantity;
-
-                    order.OrderItems.Add(new OrderItem
-                    {
-                        ProductId = item.ProductId,
-                        Quantity = item.Quantity,
-                        UnitPrice = (decimal)product.Price
-                    });
-                }
+            return Ok(new
+            {
+                Message = "Sipariş başarıyla oluşturuldu.",
+                result.OrderId,
+                result.SubTotal,
+                result.DiscountAmount,
+                result.TotalAmount
+            });
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetMyOrders()
@@ -65,6 +76,10 @@ namespace AutoPartsB2B.WebAPI.Controllers
                 .OrderByDescending(o => o.Id)
                 .Select(o => new {
                     o.Id,
+                    o.OrderDate,
+                    o.Status,
+                    o.SubTotal,
+                    o.DiscountAmount,
                     o.TotalAmount,
                     Items = o.OrderItems.Select(oi => new {
                         oi.Product.Name,
@@ -92,6 +107,9 @@ namespace AutoPartsB2B.WebAPI.Controllers
             // QuestPDF topluluk lisansını (ücretsiz kullanım) onayla
             QuestPDF.Settings.License = LicenseType.Community;
 
+            // UTC olarak saklanan sipariş zamanını Türkiye saatine çevir
+            var orderTime = TimeZoneInfo.ConvertTimeFromUtc(order.OrderDate, TurkeyTz);
+
             // PDF Belgesini Tasarla
             var document = Document.Create(container =>
             {
@@ -114,7 +132,7 @@ namespace AutoPartsB2B.WebAPI.Controllers
 
                     page.Content().PaddingVertical(1, Unit.Centimetre).Column(col =>
                     {
-                        col.Item().PaddingBottom(10).Text($"Tarih: {DateTime.Now:dd.MM.yyyy HH:mm}").FontSize(10);
+                        col.Item().PaddingBottom(10).Text($"Tarih: {orderTime:dd.MM.yyyy HH:mm}").FontSize(10);
 
                         col.Item().Table(table =>
                         {
@@ -146,9 +164,14 @@ namespace AutoPartsB2B.WebAPI.Controllers
                             }
                         });
 
-                        // GENEL TOPLAM
-                        col.Item().PaddingTop(15).AlignRight().Text($"GENEL TOPLAM: {order.TotalAmount:N2} ₺")
-                            .SemiBold().FontSize(14).FontColor(Colors.Red.Medium);
+                        // Ara toplam, iskonto ve net tutar
+                        col.Item().PaddingTop(15).AlignRight().Column(totals =>
+                        {
+                            totals.Item().AlignRight().Text($"Ara Toplam: {order.SubTotal:N2} ₺");
+                            totals.Item().AlignRight().Text($"Bayi İskontosu (%{order.DiscountRate * 100:N0}): -{order.DiscountAmount:N2} ₺");
+                            totals.Item().PaddingTop(4).AlignRight().Text($"NET TOPLAM: {order.TotalAmount:N2} ₺")
+                                .SemiBold().FontSize(14).FontColor(Colors.Red.Medium);
+                        });
                     });
 
                     // Footer

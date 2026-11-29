@@ -17,21 +17,20 @@ export const useB2bStore = defineStore('b2b', {
         isAuthenticated: !!localStorage.getItem('token'),
         isDarkMode: localStorage.getItem('theme') === 'dark', // Dark mode durumu
         // Tarayıcı hafızasından kullanıcı id değerini alır
-        userId: localStorage.getItem('userId') || null
+        userId: localStorage.getItem('userId') || null,
+        discountRate: Number(localStorage.getItem('discountRate') ?? 0)
     }),
     getters: {
         cartCount: (state) => state.cart.reduce((count, item) => count + item.quantity, 0),
         categories: (state) => [...new Set(state.products.map(p => p.category))],
 
         // İskonto ve Fiyat Hesaplamaları
-        cartTotal: (state) => state.cart.reduce((total, item) => total + (item.price * item.quantity), 0),
-        discountAmount: (state) => {
-            const total = state.cart.reduce((t, item) => t + (item.price * item.quantity), 0);
-            return total > 0 ? (total * 0.15) : 0; // %15 Bayi İndirimi
+        cartTotal: (state) => state.cart.reduce((t, i) => t + (i.price * i.quantity), 0),
+        discountAmount() {
+            return Math.round(this.cartTotal * this.discountRate * 100) / 100;
         },
-        netTotal: (state) => {
-            const total = state.cart.reduce((t, item) => t + (item.price * item.quantity), 0);
-            return total - (total > 0 ? (total * 0.15) : 0);
+        netTotal() {
+            return this.cartTotal - this.discountAmount;
         },
         filteredProducts: (state) => {
             return state.products.filter(p => {
@@ -53,12 +52,15 @@ export const useB2bStore = defineStore('b2b', {
 
                 const token = response.data.token;
                 const userId = response.data.userId;
+                const discountRate = response.data.discountRate ?? 0;
 
                 localStorage.setItem('token', token);
                 localStorage.setItem('userId', userId);
+                localStorage.setItem('discountRate', discountRate);
 
                 this.isAuthenticated = true;
                 this.userId = userId;
+                this.discountRate = discountRate;
 
                 Swal.fire({
                     toast: true,
@@ -72,10 +74,13 @@ export const useB2bStore = defineStore('b2b', {
                 this.initializeSignalR();
                 router.push('/');
             } catch (error) {
+                console.error("Giriş hatası:", error);
+
+                const isWrongCredentials = error.response?.status === 401;
                 Swal.fire({
                     icon: 'error',
                     title: 'Hata',
-                    text: 'Geçersiz bayi kodu veya şifre.',
+                    text: isWrongCredentials ? 'Geçersiz bayi kodu veya şifre.' : 'Sunucuya ulaşılamadı, lütfen daha sonra tekrar deneyin.',
                     confirmButtonColor: '#dc3545'
                 });
             }
@@ -114,10 +119,12 @@ export const useB2bStore = defineStore('b2b', {
             // Tarayıcı hafızasından bilgileri temizler
             localStorage.removeItem('token');
             localStorage.removeItem('userId');
+            localStorage.removeItem('discountRate');
 
             // State (durum) değişkenlerini sıfırlar
             this.isAuthenticated = false;
             this.userId = null;
+            this.discountRate = 0;
 
             //Canlı bağlantıyı kapat
             this.stopSignalR(); // canlı bağlantıyı kapat
@@ -174,13 +181,9 @@ export const useB2bStore = defineStore('b2b', {
             this.loading = true;
             try {
                 const response = await api.get('/api/Products');
-                // Gelen verilere frontend tarafında OEM kodu ekliyoruz
-                this.products = response.data.map(p => ({
-                    ...p,
-                    oemCode: `OEM-${p.id.toString().padStart(4, '0')}-${p.category.substring(0, 2).toUpperCase()}`
-                }));
+                this.products = response.data;  //OEM kodu ve marka bilgileri veritabanından çekiliyor
             } catch (error) {
-                console.error("Hata:", error);
+                console.error("Ürünler yüklenemedi:", error);
             } finally {
                 this.loading = false;
             }
@@ -222,20 +225,23 @@ export const useB2bStore = defineStore('b2b', {
                 const payload = {
                     items: this.cart.map(item => ({ productId: item.id, quantity: item.quantity }))
                 };
-                await api.post('/api/Orders', payload);
+                const { data } = await api.post('/api/Orders', payload);
 
                 // Başarılı sipariş animasyonu
                 Swal.fire({
                     icon: 'success',
                     title: 'Siparişiniz Alındı!',
-                    text: 'Parçalar hazırlanıyor, stoklar güncellendi.',
+                    text: `Net tutar: ${data.totalAmount.toFixed(2)} ₺`,
                     confirmButtonColor: '#ffc107'
                 });
 
                 this.cart = [];
                 await this.fetchProducts();
             } catch (error) {
-                const serverMsg = typeof error.response?.data === 'string' ? error.response.data : null;
+                const data = error.response?.data;
+                const serverMsg = typeof data === 'string' ? data : data?.message;
+                console.error('Sipariş hatası:', error.response?.status, data);
+                
                 // Hata veya yetersiz stok animasyonu
                 Swal.fire({
                     icon: 'error',

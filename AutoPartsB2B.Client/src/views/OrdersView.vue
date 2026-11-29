@@ -1,6 +1,6 @@
 <template>
     <div class="container mt-4">
-        <h2 class="mb-4 text-dark fw-bold border-start border-warning border-5 ps-3">📦 Geçmiş Siparişlerim</h2>
+        <h2 class="mb-4 text-body fw-bold border-start border-warning border-5 ps-3">📦 Geçmiş Siparişlerim</h2>
 
         <div v-if="loading" class="text-center my-5">
             <div class="spinner-border text-warning" role="status"></div>
@@ -29,9 +29,16 @@
             <div class="col-lg-7">
                 <div class="row">
                     <div class="col-12 mb-4" v-for="order in orders" :key="order.id">
-                        <div class="card shadow-sm border-0 border-start border-success border-4 bg-light">
-                            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
-                                <span class="fw-bold text-secondary">Sipariş No: #{{ order.id }}</span>
+                        <div class="card shadow-sm border-0 border-start border-success border-4 bg-body-tertiary">
+                            <div class="card-header bg-body d-flex justify-content-between align-items-center py-3">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="fw-bold text-body">Sipariş No: #{{ order.id }}</span>
+                                    <small class="text-body fw-semibold">
+                                        {{ formatDate(order.orderDate) }}
+                                    </small>
+                                    <span class="badge bg-secondary">{{ statusText[order.status] ?? order.status
+                                    }}</span>
+                                </div>
 
                                 <div class="d-flex align-items-center gap-3">
                                     <span class="badge bg-success fs-5">{{ order.totalAmount.toFixed(2) }} ₺</span>
@@ -45,7 +52,7 @@
                                 <ul class="list-group list-group-flush border-0">
                                     <li class="list-group-item d-flex justify-content-between bg-transparent px-0"
                                         v-for="(item, index) in order.items" :key="index">
-                                        <span class="fw-bold text-dark">{{ item.quantity }}x <span class="fw-normal">{{
+                                        <span class="fw-bold text-body">{{ item.quantity }}x <span class="fw-normal">{{
                                             item.name }}</span></span>
                                         <span class="text-danger fw-bold">{{ item.subTotal.toFixed(2) }} ₺</span>
                                     </li>
@@ -60,7 +67,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'; 
+import { ref, onMounted, computed } from 'vue';
 import { useB2bStore } from '../stores/b2bStore';
 import api from '../api';
 import Swal from 'sweetalert2';
@@ -170,4 +177,17 @@ const downloadInvoice = async (orderId) => {
         console.error("Pdf indirme hatası:", error);
     }
 };
+
+const statusText = {
+    'Pending': 'Beklemede',
+    'Preparing': 'Hazırlanıyor',
+    'Shipped': 'Kargoda',
+    'Cancelled': 'İptal'
+};
+
+const formatDate = (iso) =>
+    new Date(iso).toLocaleString('tr-TR', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+    });
 </script>
