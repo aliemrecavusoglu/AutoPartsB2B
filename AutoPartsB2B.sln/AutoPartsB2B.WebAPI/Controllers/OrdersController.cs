@@ -1,14 +1,11 @@
 ﻿using AutoPartsB2B.Core.DTOs;
 using AutoPartsB2B.Core.Entities;
 using AutoPartsB2B.Infrastructure.Data;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using AutoPartsB2B.WebAPI.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
-using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 
 namespace AutoPartsB2B.WebAPI.Controllers
@@ -57,41 +54,13 @@ namespace AutoPartsB2B.WebAPI.Controllers
                         Quantity = item.Quantity,
                         UnitPrice = (decimal)product.Price
                     });
-
-                    total += (item.Quantity * (decimal)product.Price);
                 }
-
-                order.TotalAmount = total;
-                _context.Orders.Add(order);
-
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync(); // İşlemi kalıcı olarak onayla
-
-                foreach (var item in request.Items)
-                {
-                    var product = await _context.Products.FindAsync(item.ProductId);
-                    if (product != null)
-                    {
-                        await _hubContext.Clients.All.SendAsync("ReceiveStockUpdate", product.Id, product.StockQuantity);
-                    }
-                }
-
-                return Ok(new { Message = "Sipariş başarıyla oluşturuldu, stoklar güncellendi.", OrderId = order.Id });
-            }
-            catch (Exception ex)
-            {
-                await transaction.RollbackAsync(); // Hata durumunda işlemi geri al
-                return StatusCode(500, ex.Message);
-            }
-        }
 
         [HttpGet]
         public async Task<IActionResult> GetMyOrders()
         {
             // EF Core ile ilişkili tabloları (Include/ThenInclude) çekiyoruz
             var orders = await _context.Orders
-                .Include(o => o.OrderItems)
-                    .ThenInclude(oi => oi.Product)
                 .Where(o => o.UserId == CurrentUserId)
                 .OrderByDescending(o => o.Id)
                 .Select(o => new {
@@ -133,7 +102,6 @@ namespace AutoPartsB2B.WebAPI.Controllers
                     page.PageColor(Colors.White);
                     page.DefaultTextStyle(x => x.FontSize(11));
 
-                    // BAŞLIK KISMI
                     page.Header().Row(row =>
                     {
                         row.RelativeItem().Column(col =>
@@ -144,7 +112,6 @@ namespace AutoPartsB2B.WebAPI.Controllers
                         row.ConstantItem(100).AlignRight().Text($"Sipariş No: #{order.Id}").SemiBold().FontSize(14);
                     });
 
-                    // İÇERİK (TABLO) KISMI
                     page.Content().PaddingVertical(1, Unit.Centimetre).Column(col =>
                     {
                         col.Item().PaddingBottom(10).Text($"Tarih: {DateTime.Now:dd.MM.yyyy HH:mm}").FontSize(10);
