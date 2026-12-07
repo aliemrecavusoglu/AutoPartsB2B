@@ -3,10 +3,6 @@
   "WorkspaceRootPath": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{279DFFA5-8A2B-472E-845A-AE7162F08B64}|AutoPartsB2B.WebAPI\\AutoPartsB2B.WebAPI.csproj|c:\\users\\ali emre\\source\\repos\\autopartsb2b\\autopartsb2b.sln\\autopartsb2b.webapi\\controllers\\orderscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{279DFFA5-8A2B-472E-845A-AE7162F08B64}|AutoPartsB2B.WebAPI\\AutoPartsB2B.WebAPI.csproj|solutionrelative:autopartsb2b.webapi\\controllers\\orderscontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{DA9BAA9C-1C4A-4B6C-8FB7-A39300D947E7}|AutoPartsB2B.Infrastructure\\AutoPartsB2B.Infrastructure.csproj|c:\\users\\ali emre\\source\\repos\\autopartsb2b\\autopartsb2b.sln\\autopartsb2b.infrastructure\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{DA9BAA9C-1C4A-4B6C-8FB7-A39300D947E7}|AutoPartsB2B.Infrastructure\\AutoPartsB2B.Infrastructure.csproj|solutionrelative:autopartsb2b.infrastructure\\data\\appdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -27,41 +23,27 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "OrdersController.cs",
-              "DocumentMoniker": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.WebAPI\\Controllers\\OrdersController.cs",
-              "RelativeDocumentMoniker": "AutoPartsB2B.WebAPI\\Controllers\\OrdersController.cs",
-              "ToolTip": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.WebAPI\\Controllers\\OrdersController.cs",
-              "RelativeToolTip": "AutoPartsB2B.WebAPI\\Controllers\\OrdersController.cs",
-              "ViewState": "AgIAAK0AAAAAAAAAAAAUwLcAAAAXAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-26T23:45:36.336Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
               "Title": "AppDbContext.cs",
               "DocumentMoniker": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.Infrastructure\\Data\\AppDbContext.cs",
               "RelativeDocumentMoniker": "AutoPartsB2B.Infrastructure\\Data\\AppDbContext.cs",
               "ToolTip": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.Infrastructure\\Data\\AppDbContext.cs",
               "RelativeToolTip": "AutoPartsB2B.Infrastructure\\Data\\AppDbContext.cs",
-              "ViewState": "AgIAAAkAAAAAAAAAAAAAABIAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAABoAAAAAAAAAAAAAADIAAAAFAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
               "WhenOpened": "2026-11-26T23:44:21.524Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.WebAPI\\Program.cs",
               "RelativeDocumentMoniker": "AutoPartsB2B.WebAPI\\Program.cs",
               "ToolTip": "C:\\Users\\Ali Emre\\source\\repos\\AutoPartsB2B\\AutoPartsB2B.sln\\AutoPartsB2B.WebAPI\\Program.cs",
               "RelativeToolTip": "AutoPartsB2B.WebAPI\\Program.cs",
-              "ViewState": "AgIAAC0AAAAAAAAAAAAAAEYAAAAVAAAAAAAAAA==",
+              "ViewState": "AgIAAAkAAAAAAAAAAAAAABcAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-13T21:47:25.36Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-13T21:47:25.36Z"
             }
           ]
         }

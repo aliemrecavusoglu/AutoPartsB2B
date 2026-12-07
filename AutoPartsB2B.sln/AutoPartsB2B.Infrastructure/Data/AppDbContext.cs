@@ -24,16 +24,18 @@ namespace AutoPartsB2B.Infrastructure.Data
         }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
-            // SQLite uyumluluğu için ondalıklı sayıları (decimal) double'a çeviriyoruz
-            modelBuilder.Entity<Product>().Property(p => p.Price).HasConversion<double>();
-            modelBuilder.Entity<Order>().Property(o => o.TotalAmount).HasConversion<double>();
-            modelBuilder.Entity<Order>().Property(o => o.SubTotal).HasConversion<double>();
-            modelBuilder.Entity<Order>().Property(o => o.DiscountAmount).HasConversion<double>();
-            modelBuilder.Entity<Order>().Property(o => o.DiscountRate).HasConversion<double>();
-            modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasConversion<double>();
-            modelBuilder.Entity<User>().Property(u => u.DiscountRate).HasConversion<double>();
+            // Para alanları: 18 hane, 2'si virgülden sonra
+            modelBuilder.Entity<Product>().Property(p => p.Price).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.SubTotal).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.DiscountAmount).HasPrecision(18, 2);
+            modelBuilder.Entity<Order>().Property(o => o.TotalAmount).HasPrecision(18, 2);
+            modelBuilder.Entity<OrderItem>().Property(oi => oi.UnitPrice).HasPrecision(18, 2);
 
-            // Aynı bayi kodu iki kez olamaz (iki eşzamanlı kayıt isteğinde bile veritabanı engeller)
+            // İskonto oranları: 0.1500 gibi
+            modelBuilder.Entity<Order>().Property(o => o.DiscountRate).HasPrecision(5, 4);
+            modelBuilder.Entity<User>().Property(u => u.DiscountRate).HasPrecision(5, 4);
+
+            // Aynı bayi kodu iki kez olamaz
             modelBuilder.Entity<User>().HasIndex(u => u.Username).IsUnique();
             // Parça koduna göre arama hızlansın
             modelBuilder.Entity<Product>().HasIndex(p => p.OemCode);

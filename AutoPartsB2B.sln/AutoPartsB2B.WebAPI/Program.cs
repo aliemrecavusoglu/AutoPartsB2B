@@ -18,9 +18,12 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-//Veritabanı olarak SQLite ve appsettings.json'daki bağlantıyı kullanıyoruz
+//Veritabanı olacak PostgreSQL için bağlantı dizesini alıyoruz. Eğer yapılandırılmamışsa hata fırlatıyoruz
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection yapılandırılmamış.");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(connectionString));
 
 //Frontend için CORS ayarı
 builder.Services.AddCors(options => {
